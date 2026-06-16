@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, itemsTable, categoriesTable } from "@workspace/db";
+import { db, itemsTable, categoriesTable, usersTable, claimsTable } from "@workspace/db";
 import { eq, sql, count } from "drizzle-orm";
 import { GetRecentItemsQueryParams } from "@workspace/api-zod";
 
@@ -18,6 +18,18 @@ router.get("/dashboard/stats", async (req, res) => {
       })
       .from(itemsTable);
 
+    const [userStats] = await db
+      .select({
+        pendingUsers: sql<number>`COUNT(*) FILTER (WHERE ${usersTable.status} = 'pending')`.mapWith(Number),
+      })
+      .from(usersTable);
+
+    const [claimStats] = await db
+      .select({
+        pendingClaims: sql<number>`COUNT(*) FILTER (WHERE ${claimsTable.status} = 'pending')`.mapWith(Number),
+      })
+      .from(claimsTable);
+
     const total = stats.total ?? 0;
     const totalResolved = stats.totalResolved ?? 0;
     const resolutionRate = total > 0 ? Math.round((totalResolved / total) * 100) : 0;
@@ -29,6 +41,8 @@ router.get("/dashboard/stats", async (req, res) => {
       totalOpen: stats.totalOpen ?? 0,
       totalMatched: stats.totalMatched ?? 0,
       resolutionRate,
+      pendingUsers: userStats?.pendingUsers ?? 0,
+      pendingClaims: claimStats?.pendingClaims ?? 0,
     });
   } catch (err) {
     req.log.error({ err }, "Failed to get dashboard stats");

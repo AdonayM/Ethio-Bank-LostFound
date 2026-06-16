@@ -9,11 +9,71 @@ import * as zod from 'zod';
 
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
   "status": zod.string()
+})
+
+
+/**
+ * @summary Register a new user account
+ */
+export const registerBodyNameMin = 2;
+
+export const registerBodyPhoneMin = 9;
+
+export const registerBodyPasswordMin = 8;
+
+
+
+export const RegisterBody = zod.object({
+  "name": zod.string().min(registerBodyNameMin),
+  "email": zod.string().email(),
+  "phone": zod.string().min(registerBodyPhoneMin),
+  "accountNumber": zod.string().nullish(),
+  "password": zod.string().min(registerBodyPasswordMin)
+})
+
+
+/**
+ * @summary Login with email and password
+ */
+export const LoginBody = zod.object({
+  "email": zod.string(),
+  "password": zod.string()
+})
+
+export const LoginResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "accountNumber": zod.string().nullish(),
+  "role": zod.enum(['user', 'admin']),
+  "status": zod.enum(['pending', 'approved', 'rejected'])
+})
+
+
+/**
+ * @summary Logout current session
+ */
+export const LogoutResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Get current authenticated user
+ */
+export const GetMeResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "accountNumber": zod.string().nullish(),
+  "role": zod.enum(['user', 'admin']),
+  "status": zod.enum(['pending', 'approved', 'rejected'])
 })
 
 
@@ -57,6 +117,7 @@ export const ListItemsResponseItem = zod.object({
   "reporterPhone": zod.string(),
   "reporterEmail": zod.string().nullish(),
   "reporterAccountNumber": zod.string().nullish(),
+  "reporterId": zod.number().nullish(),
   "color": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "serialNumber": zod.string().nullish(),
@@ -70,7 +131,7 @@ export const ListItemsResponse = zod.array(ListItemsResponseItem)
 
 
 /**
- * @summary Report a lost or found item
+ * @summary Report a lost or found item (requires approved account)
  */
 export const createItemBodyTitleMin = 3;
 
@@ -119,6 +180,7 @@ export const GetItemResponse = zod.object({
   "reporterPhone": zod.string(),
   "reporterEmail": zod.string().nullish(),
   "reporterAccountNumber": zod.string().nullish(),
+  "reporterId": zod.number().nullish(),
   "color": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "serialNumber": zod.string().nullish(),
@@ -165,6 +227,7 @@ export const UpdateItemResponse = zod.object({
   "reporterPhone": zod.string(),
   "reporterEmail": zod.string().nullish(),
   "reporterAccountNumber": zod.string().nullish(),
+  "reporterId": zod.number().nullish(),
   "color": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "serialNumber": zod.string().nullish(),
@@ -210,6 +273,7 @@ export const ResolveItemResponse = zod.object({
   "reporterPhone": zod.string(),
   "reporterEmail": zod.string().nullish(),
   "reporterAccountNumber": zod.string().nullish(),
+  "reporterId": zod.number().nullish(),
   "color": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "serialNumber": zod.string().nullish(),
@@ -243,6 +307,7 @@ export const GetItemMatchesResponseItem = zod.object({
   "reporterPhone": zod.string(),
   "reporterEmail": zod.string().nullish(),
   "reporterAccountNumber": zod.string().nullish(),
+  "reporterId": zod.number().nullish(),
   "color": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "serialNumber": zod.string().nullish(),
@@ -256,6 +321,253 @@ export const GetItemMatchesResponse = zod.array(GetItemMatchesResponseItem)
 
 
 /**
+ * @summary Get all claims for an item (admin or item owner)
+ */
+export const GetItemClaimsParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetItemClaimsResponseItem = zod.object({
+  "id": zod.number(),
+  "itemId": zod.number(),
+  "itemTitle": zod.string().nullish(),
+  "claimantId": zod.number(),
+  "claimantName": zod.string(),
+  "claimantPhone": zod.string(),
+  "claimantEmail": zod.string().nullish(),
+  "description": zod.string(),
+  "evidenceText": zod.string().nullish(),
+  "evidenceFileKey": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "adminNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const GetItemClaimsResponse = zod.array(GetItemClaimsResponseItem)
+
+
+/**
+ * @summary Submit a claim with evidence for a lost item
+ */
+export const SubmitClaimParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const submitClaimBodyDescriptionMin = 20;
+
+
+
+export const SubmitClaimBody = zod.object({
+  "description": zod.string().min(submitClaimBodyDescriptionMin),
+  "evidenceText": zod.string().nullish(),
+  "evidenceFileKey": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get all claims submitted by the current user
+ */
+export const GetMyClaimsResponseItem = zod.object({
+  "id": zod.number(),
+  "itemId": zod.number(),
+  "itemTitle": zod.string().nullish(),
+  "claimantId": zod.number(),
+  "claimantName": zod.string(),
+  "claimantPhone": zod.string(),
+  "claimantEmail": zod.string().nullish(),
+  "description": zod.string(),
+  "evidenceText": zod.string().nullish(),
+  "evidenceFileKey": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "adminNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const GetMyClaimsResponse = zod.array(GetMyClaimsResponseItem)
+
+
+/**
+ * @summary Get a single claim by ID
+ */
+export const GetClaimParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetClaimResponse = zod.object({
+  "id": zod.number(),
+  "itemId": zod.number(),
+  "itemTitle": zod.string().nullish(),
+  "claimantId": zod.number(),
+  "claimantName": zod.string(),
+  "claimantPhone": zod.string(),
+  "claimantEmail": zod.string().nullish(),
+  "description": zod.string(),
+  "evidenceText": zod.string().nullish(),
+  "evidenceFileKey": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "adminNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Approve a claim (admin)
+ */
+export const ApproveClaimParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ApproveClaimBody = zod.object({
+  "note": zod.string().nullish()
+})
+
+export const ApproveClaimResponse = zod.object({
+  "id": zod.number(),
+  "itemId": zod.number(),
+  "itemTitle": zod.string().nullish(),
+  "claimantId": zod.number(),
+  "claimantName": zod.string(),
+  "claimantPhone": zod.string(),
+  "claimantEmail": zod.string().nullish(),
+  "description": zod.string(),
+  "evidenceText": zod.string().nullish(),
+  "evidenceFileKey": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "adminNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Reject a claim (admin)
+ */
+export const RejectClaimParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RejectClaimBody = zod.object({
+  "note": zod.string().nullish()
+})
+
+export const RejectClaimResponse = zod.object({
+  "id": zod.number(),
+  "itemId": zod.number(),
+  "itemTitle": zod.string().nullish(),
+  "claimantId": zod.number(),
+  "claimantName": zod.string(),
+  "claimantPhone": zod.string(),
+  "claimantEmail": zod.string().nullish(),
+  "description": zod.string(),
+  "evidenceText": zod.string().nullish(),
+  "evidenceFileKey": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "adminNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary List all registered users (admin only)
+ */
+export const ListUsersQueryParams = zod.object({
+  "status": zod.enum(['pending', 'approved', 'rejected', 'all']).optional()
+})
+
+export const ListUsersResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "accountNumber": zod.string().nullish(),
+  "role": zod.enum(['user', 'admin']),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "adminNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListUsersResponse = zod.array(ListUsersResponseItem)
+
+
+/**
+ * @summary List all claims (admin only)
+ */
+export const ListAllClaimsQueryParams = zod.object({
+  "status": zod.enum(['pending', 'approved', 'rejected', 'all']).optional()
+})
+
+export const ListAllClaimsResponseItem = zod.object({
+  "id": zod.number(),
+  "itemId": zod.number(),
+  "itemTitle": zod.string().nullish(),
+  "claimantId": zod.number(),
+  "claimantName": zod.string(),
+  "claimantPhone": zod.string(),
+  "claimantEmail": zod.string().nullish(),
+  "description": zod.string(),
+  "evidenceText": zod.string().nullish(),
+  "evidenceFileKey": zod.string().nullish(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "adminNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListAllClaimsResponse = zod.array(ListAllClaimsResponseItem)
+
+
+/**
+ * @summary Approve a pending user registration (admin)
+ */
+export const ApproveUserParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ApproveUserBody = zod.object({
+  "note": zod.string().nullish()
+})
+
+export const ApproveUserResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "accountNumber": zod.string().nullish(),
+  "role": zod.enum(['user', 'admin']),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "adminNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Reject a pending user registration (admin)
+ */
+export const RejectUserParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RejectUserBody = zod.object({
+  "note": zod.string().nullish()
+})
+
+export const RejectUserResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "accountNumber": zod.string().nullish(),
+  "role": zod.enum(['user', 'admin']),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "adminNote": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
  * @summary Get summary statistics for admin dashboard
  */
 export const GetDashboardStatsResponse = zod.object({
@@ -264,7 +576,9 @@ export const GetDashboardStatsResponse = zod.object({
   "totalResolved": zod.number(),
   "totalOpen": zod.number(),
   "totalMatched": zod.number(),
-  "resolutionRate": zod.number()
+  "resolutionRate": zod.number(),
+  "pendingUsers": zod.number(),
+  "pendingClaims": zod.number()
 })
 
 
@@ -290,6 +604,7 @@ export const GetRecentItemsResponseItem = zod.object({
   "reporterPhone": zod.string(),
   "reporterEmail": zod.string().nullish(),
   "reporterAccountNumber": zod.string().nullish(),
+  "reporterId": zod.number().nullish(),
   "color": zod.string().nullish(),
   "brand": zod.string().nullish(),
   "serialNumber": zod.string().nullish(),
@@ -325,5 +640,51 @@ export const GetItemsByLocationResponseItem = zod.object({
   "total": zod.number()
 })
 export const GetItemsByLocationResponse = zod.array(GetItemsByLocationResponseItem)
+
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+
+
+
+
+
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+})
+
+
+
+
+
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string().url(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+}).optional()
+})
+
+
+/**
+ * @summary Serve a public asset
+ */
+export const GetPublicObjectParams = zod.object({
+  "filePath": zod.coerce.string()
+})
+
+
+/**
+ * @summary Serve a private object entity
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
 
 

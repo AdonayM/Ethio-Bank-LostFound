@@ -5,14 +5,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useListCategories, useCreateItem } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useLocation } from "wouter";
-import { AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
+import { useLocation, Link } from "wouter";
+import { AlertTriangle, CheckCircle, ChevronLeft, ChevronRight, Loader2, Search, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/auth-context";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const ETHIOPIAN_BANK_BRANCHES = [
   "Addis Ababa Main Branch",
@@ -50,13 +52,14 @@ type FormValues = z.infer<typeof formSchema>;
 export default function Report() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { user, isApproved, isLoading: userLoading } = useAuth();
+  
   const [step, setStep] = useState(1);
   const [submittedId, setSubmittedId] = useState<number | null>(null);
 
   const { data: categories } = useListCategories({ query: { queryKey: ["categories"] } });
   const createItem = useCreateItem();
 
-  // Parse type from URL if available
   const urlParams = new URLSearchParams(window.location.search);
   const initialType = urlParams.get("type") === "found" ? "found" : "lost";
 
@@ -74,12 +77,72 @@ export default function Report() {
       brand: "",
       serialNumber: "",
       additionalDetails: "",
-      reporterName: "",
-      reporterPhone: "",
-      reporterEmail: "",
+      reporterName: user?.name || "",
+      reporterPhone: user?.phone || "",
+      reporterEmail: user?.email || "",
       reporterAccountNumber: "",
     },
   });
+
+  if (userLoading) {
+    return (
+      <Layout>
+        <div className="flex justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+      </Layout>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Layout>
+        <div className="max-w-2xl mx-auto mt-12">
+          <Card className="border-t-4 border-t-primary">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="text-amber-500 w-5 h-5" /> Authentication Required
+              </CardTitle>
+              <CardDescription>You must be logged in to report an item.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="mb-6 text-muted-foreground">To prevent spam and maintain a secure environment, reporting lost or found items requires an approved user account.</p>
+              <div className="flex gap-4">
+                <Link href="/login">
+                  <Button>Sign In</Button>
+                </Link>
+                <Link href="/register">
+                  <Button variant="outline">Create Account</Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!isApproved) {
+    return (
+      <Layout>
+        <div className="max-w-2xl mx-auto mt-12">
+          <Card className="border-t-4 border-t-amber-500">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-amber-700">
+                <Clock className="w-5 h-5" /> Account Pending Approval
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground mb-4">
+                Your account is currently awaiting administrator approval. You will be able to report items once your identity has been verified by the EthioBank internal team.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                This usually takes 1-2 business days. Thank you for your patience.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </Layout>
+    );
+  }
 
   const nextStep = async () => {
     let fieldsToValidate: any[] = [];
@@ -105,7 +168,7 @@ export default function Report() {
     createItem.mutate({ data }, {
       onSuccess: (response) => {
         setSubmittedId(response.id);
-        setStep(4); // Success step
+        setStep(4);
         toast({
           title: "Report submitted successfully",
           description: `Reference number: #${response.id}`,
@@ -161,7 +224,6 @@ export default function Report() {
           </p>
         </div>
 
-        {/* Progress Steps */}
         <div className="flex items-center justify-between mb-8 relative">
           <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-muted rounded-full -z-10"></div>
           <div 
@@ -196,7 +258,6 @@ export default function Report() {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 
-                {/* Step 1: Type & Category */}
                 <div className={step === 1 ? "block" : "hidden"}>
                   <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
                     <Search className="w-6 h-6 text-primary" />
@@ -276,7 +337,6 @@ export default function Report() {
                   </div>
                 </div>
 
-                {/* Step 2: Item Details */}
                 <div className={step === 2 ? "block" : "hidden"}>
                   <h2 className="text-2xl font-bold mb-6">Item Details</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -409,7 +469,6 @@ export default function Report() {
                   </div>
                 </div>
 
-                {/* Step 3: Contact Info */}
                 <div className={step === 3 ? "block" : "hidden"}>
                   <h2 className="text-2xl font-bold mb-6">Reporter Information</h2>
                   <p className="text-sm text-muted-foreground mb-6 -mt-4">
@@ -475,7 +534,6 @@ export default function Report() {
                   </div>
                 </div>
 
-                {/* Navigation Buttons */}
                 <div className="flex justify-between pt-6 border-t">
                   <Button 
                     type="button" 

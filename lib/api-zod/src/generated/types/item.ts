@@ -26,6 +26,8 @@ export interface Item {
   /** @nullable */
   reporterAccountNumber?: string | null;
   /** @nullable */
+  reporterId?: number | null;
+  /** @nullable */
   color?: string | null;
   /** @nullable */
   brand?: string | null;

@@ -13,6 +13,132 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface AuthMessage {
+  message: string;
+}
+
+export interface RegisterInput {
+  /** @minLength 2 */
+  name: string;
+  email: string;
+  /** @minLength 9 */
+  phone: string;
+  /** @nullable */
+  accountNumber?: string | null;
+  /** @minLength 8 */
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export type AuthUserRole = typeof AuthUserRole[keyof typeof AuthUserRole];
+
+
+export const AuthUserRole = {
+  user: 'user',
+  admin: 'admin',
+} as const;
+
+export type AuthUserStatus = typeof AuthUserStatus[keyof typeof AuthUserStatus];
+
+
+export const AuthUserStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  /** @nullable */
+  accountNumber?: string | null;
+  role: AuthUserRole;
+  status: AuthUserStatus;
+}
+
+export type UserProfileRole = typeof UserProfileRole[keyof typeof UserProfileRole];
+
+
+export const UserProfileRole = {
+  user: 'user',
+  admin: 'admin',
+} as const;
+
+export type UserProfileStatus = typeof UserProfileStatus[keyof typeof UserProfileStatus];
+
+
+export const UserProfileStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface UserProfile {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  /** @nullable */
+  accountNumber?: string | null;
+  role: UserProfileRole;
+  status: UserProfileStatus;
+  /** @nullable */
+  adminNote?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClaimInput {
+  /** @minLength 20 */
+  description: string;
+  /** @nullable */
+  evidenceText?: string | null;
+  /** @nullable */
+  evidenceFileKey?: string | null;
+}
+
+export type ClaimStatus = typeof ClaimStatus[keyof typeof ClaimStatus];
+
+
+export const ClaimStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface Claim {
+  id: number;
+  itemId: number;
+  /** @nullable */
+  itemTitle?: string | null;
+  claimantId: number;
+  claimantName: string;
+  claimantPhone: string;
+  /** @nullable */
+  claimantEmail?: string | null;
+  description: string;
+  /** @nullable */
+  evidenceText?: string | null;
+  /** @nullable */
+  evidenceFileKey?: string | null;
+  status: ClaimStatus;
+  /** @nullable */
+  adminNote?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminNoteInput {
+  /** @nullable */
+  note?: string | null;
+}
+
 export interface Category {
   id: number;
   name: string;
@@ -55,6 +181,8 @@ export interface Item {
   reporterEmail?: string | null;
   /** @nullable */
   reporterAccountNumber?: string | null;
+  /** @nullable */
+  reporterId?: number | null;
   /** @nullable */
   color?: string | null;
   /** @nullable */
@@ -143,6 +271,8 @@ export interface DashboardStats {
   totalOpen: number;
   totalMatched: number;
   resolutionRate: number;
+  pendingUsers: number;
+  pendingClaims: number;
 }
 
 export interface CategoryCount {
@@ -158,6 +288,21 @@ export interface LocationCount {
   lostCount: number;
   foundCount: number;
   total: number;
+}
+
+export interface UploadUrlRequest {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: UploadUrlRequest;
 }
 
 export type ListItemsParams = {
@@ -201,6 +346,34 @@ export const ListItemsStatus = {
   open: 'open',
   matched: 'matched',
   resolved: 'resolved',
+  all: 'all',
+} as const;
+
+export type ListUsersParams = {
+status?: ListUsersStatus;
+};
+
+export type ListUsersStatus = typeof ListUsersStatus[keyof typeof ListUsersStatus];
+
+
+export const ListUsersStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+  all: 'all',
+} as const;
+
+export type ListAllClaimsParams = {
+status?: ListAllClaimsStatus;
+};
+
+export type ListAllClaimsStatus = typeof ListAllClaimsStatus[keyof typeof ListAllClaimsStatus];
+
+
+export const ListAllClaimsStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
   all: 'all',
 } as const;
 

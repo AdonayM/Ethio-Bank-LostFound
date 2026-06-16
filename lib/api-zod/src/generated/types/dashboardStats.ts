@@ -13,4 +13,6 @@ export interface DashboardStats {
   totalOpen: number;
   totalMatched: number;
   resolutionRate: number;
+  pendingUsers: number;
+  pendingClaims: number;
 }

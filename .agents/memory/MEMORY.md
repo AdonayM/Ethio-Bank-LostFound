@@ -1,0 +1,1 @@
+- [EthioBank Lost & Found project](ethiobank-lost-found.md) — admin credentials, auth setup, bcrypt hash generation quirk, DB schema summary
