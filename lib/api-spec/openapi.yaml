@@ -1,15 +1,21 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Lost & Found API for Ethiopian Bank
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: items
+    description: Lost & Found item operations
+  - name: categories
+    description: Item category operations
+  - name: dashboard
+    description: Admin dashboard operations
+
 paths:
   /healthz:
     get:
@@ -24,6 +30,273 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List all item categories
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  /items:
+    get:
+      operationId: listItems
+      tags: [items]
+      summary: List all lost & found items
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [lost, found, all]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, matched, resolved, all]
+        - name: categoryId
+          in: query
+          schema:
+            type: ["integer", "null"]
+        - name: search
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: location
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: dateFrom
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: dateTo
+          in: query
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Item"
+    post:
+      operationId: createItem
+      tags: [items]
+      summary: Report a lost or found item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemInput"
+      responses:
+        "201":
+          description: Item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /items/{id}:
+    get:
+      operationId: getItem
+      tags: [items]
+      summary: Get a single item by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Item found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateItem
+      tags: [items]
+      summary: Update an item (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemUpdate"
+      responses:
+        "200":
+          description: Item updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteItem
+      tags: [items]
+      summary: Delete an item (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Item deleted
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /items/{id}/resolve:
+    patch:
+      operationId: resolveItem
+      tags: [items]
+      summary: Mark an item as resolved/claimed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveInput"
+      responses:
+        "200":
+          description: Item resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+
+  /items/{id}/matches:
+    get:
+      operationId: getItemMatches
+      tags: [items]
+      summary: Get potential matches for a lost/found item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Potential matching items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Item"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get summary statistics for admin dashboard
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/recent:
+    get:
+      operationId: getRecentItems
+      tags: [dashboard]
+      summary: Get most recently reported items
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Recent items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Item"
+
+  /dashboard/by-category:
+    get:
+      operationId: getItemsByCategory
+      tags: [dashboard]
+      summary: Get item counts grouped by category
+      responses:
+        "200":
+          description: Items grouped by category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryCount"
+
+  /dashboard/by-location:
+    get:
+      operationId: getItemsByLocation
+      tags: [dashboard]
+      summary: Get item counts grouped by branch/location
+      responses:
+        "200":
+          description: Items grouped by location
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LocationCount"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +307,230 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        icon:
+          type: string
+        description:
+          type: ["string", "null"]
+      required:
+        - id
+        - name
+        - icon
+
+    Item:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [lost, found]
+        status:
+          type: string
+          enum: [open, matched, resolved]
+        title:
+          type: string
+        description:
+          type: string
+        categoryId:
+          type: integer
+        categoryName:
+          type: string
+        location:
+          type: string
+        branch:
+          type: string
+        incidentDate:
+          type: string
+        reporterName:
+          type: string
+        reporterPhone:
+          type: string
+        reporterEmail:
+          type: ["string", "null"]
+        reporterAccountNumber:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+        brand:
+          type: ["string", "null"]
+        serialNumber:
+          type: ["string", "null"]
+        additionalDetails:
+          type: ["string", "null"]
+        resolvedAt:
+          type: ["string", "null"]
+        resolvedNote:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - type
+        - status
+        - title
+        - description
+        - categoryId
+        - categoryName
+        - location
+        - branch
+        - incidentDate
+        - reporterName
+        - reporterPhone
+        - createdAt
+        - updatedAt
+
+    ItemInput:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [lost, found]
+        title:
+          type: string
+          minLength: 3
+        description:
+          type: string
+          minLength: 10
+        categoryId:
+          type: integer
+        location:
+          type: string
+        branch:
+          type: string
+        incidentDate:
+          type: string
+        reporterName:
+          type: string
+        reporterPhone:
+          type: string
+        reporterEmail:
+          type: ["string", "null"]
+        reporterAccountNumber:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+        brand:
+          type: ["string", "null"]
+        serialNumber:
+          type: ["string", "null"]
+        additionalDetails:
+          type: ["string", "null"]
+      required:
+        - type
+        - title
+        - description
+        - categoryId
+        - location
+        - branch
+        - incidentDate
+        - reporterName
+        - reporterPhone
+
+    ItemUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [open, matched, resolved]
+        title:
+          type: string
+        description:
+          type: string
+        categoryId:
+          type: integer
+        location:
+          type: string
+        branch:
+          type: string
+        color:
+          type: ["string", "null"]
+        brand:
+          type: ["string", "null"]
+        serialNumber:
+          type: ["string", "null"]
+        additionalDetails:
+          type: ["string", "null"]
+
+    ResolveInput:
+      type: object
+      properties:
+        resolvedNote:
+          type: ["string", "null"]
+      required: []
+
+    DashboardStats:
+      type: object
+      properties:
+        totalLost:
+          type: integer
+        totalFound:
+          type: integer
+        totalResolved:
+          type: integer
+        totalOpen:
+          type: integer
+        totalMatched:
+          type: integer
+        resolutionRate:
+          type: number
+      required:
+        - totalLost
+        - totalFound
+        - totalResolved
+        - totalOpen
+        - totalMatched
+        - resolutionRate
+
+    CategoryCount:
+      type: object
+      properties:
+        categoryId:
+          type: integer
+        categoryName:
+          type: string
+        lostCount:
+          type: integer
+        foundCount:
+          type: integer
+        total:
+          type: integer
+      required:
+        - categoryId
+        - categoryName
+        - lostCount
+        - foundCount
+        - total
+
+    LocationCount:
+      type: object
+      properties:
+        branch:
+          type: string
+        lostCount:
+          type: integer
+        foundCount:
+          type: integer
+        total:
+          type: integer
+      required:
+        - branch
+        - lostCount
+        - foundCount
+        - total
